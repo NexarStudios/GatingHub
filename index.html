@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GatingHub — Your Prompt Library</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.15);
+    --text: #f0f0f5;
+    --muted: #6b6b7a;
+    --accent: #7c6fff;
+    --accent2: #ff6b9d;
+    --accent3: #00e5c0;
+    --code: #ffb347;
+    --image: #ff6b9d;
+    --style: #00e5c0;
+    --writing: #7c6fff;
+    --other: #6b6b7a;
+    --glow: rgba(124,111,255,0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 10%, rgba(124,111,255,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 10% 80%, rgba(0,229,192,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 30% 40% at 60% 90%, rgba(255,107,157,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Noise texture */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.025'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    background: rgba(10,10,15,0.85);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+  }
+
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    gap: 1rem;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 1rem;
+  }
+
+  .logo span {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  /* ─── SEARCH ─── */
+  .search-wrap {
+    flex: 1;
+    max-width: 400px;
+    position: relative;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.55rem 1rem 0.55rem 2.5rem;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,111,255,0.12);
+  }
+
+  .search-wrap input::placeholder { color: var(--muted); }
+
+  .search-icon {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.85rem;
+    pointer-events: none;
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.82rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9b8fff);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(124,111,255,0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(124,111,255,0.45);
+  }
+
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--border-hover);
+    background: rgba(255,255,255,0.05);
+  }
+
+  .btn-danger {
+    background: rgba(255,80,80,0.1);
+    color: #ff6060;
+    border: 1px solid rgba(255,80,80,0.2);
+  }
+
+  .btn-danger:hover { background: rgba(255,80,80,0.2); }
+
+  /* ─── LAYOUT ─── */
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── FILTERS ─── */
+  .filters-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .filter-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-chip:hover { color: var(--text); border-color: var(--border-hover); }
+
+  .filter-chip.active {
+    color: var(--text);
+    border-color: var(--accent);
+    background: rgba(124,111,255,0.1);
+    box-shadow: 0 0 12px rgba(124,111,255,0.12);
+  }
+
+  .filter-chip[data-cat="code"].active { border-color: var(--code); background: rgba(255,179,71,0.1); box-shadow: 0 0 12px rgba(255,179,71,0.12); color: var(--code); }
+  .filter-chip[data-cat="image"].active { border-color: var(--image); background: rgba(255,107,157,0.1); box-shadow: 0 0 12px rgba(255,107,157,0.12); color: var(--image); }
+  .filter-chip[data-cat="style"].active { border-color: var(--style); background: rgba(0,229,192,0.1); box-shadow: 0 0 12px rgba(0,229,192,0.12); color: var(--style); }
+  .filter-chip[data-cat="writing"].active { border-color: var(--writing); background: rgba(124,111,255,0.1); box-shadow: 0 0 12px rgba(124,111,255,0.12); color: var(--writing); }
+
+  .filters-right {
+    margin-left: auto;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  /* ─── GRID ─── */
+  .prompts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1.25rem;
+  }
+
+  /* ─── PROMPT CARD ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    animation: cardIn 0.4s ease both;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    border-radius: inherit;
+  }
+
+  .card[data-cat="code"]::before { background: radial-gradient(ellipse at top left, rgba(255,179,71,0.06), transparent 60%); }
+  .card[data-cat="image"]::before { background: radial-gradient(ellipse at top left, rgba(255,107,157,0.06), transparent 60%); }
+  .card[data-cat="style"]::before { background: radial-gradient(ellipse at top left, rgba(0,229,192,0.06), transparent 60%); }
+  .card[data-cat="writing"]::before { background: radial-gradient(ellipse at top left, rgba(124,111,255,0.06), transparent 60%); }
+
+  .card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.35;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .cat-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 100px;
+    font-weight: 500;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .cat-badge.code { background: rgba(255,179,71,0.12); color: var(--code); border: 1px solid rgba(255,179,71,0.2); }
+  .cat-badge.image { background: rgba(255,107,157,0.12); color: var(--image); border: 1px solid rgba(255,107,157,0.2); }
+  .cat-badge.style { background: rgba(0,229,192,0.12); color: var(--style); border: 1px solid rgba(0,229,192,0.2); }
+  .cat-badge.writing { background: rgba(124,111,255,0.12); color: var(--writing); border: 1px solid rgba(124,111,255,0.2); }
+  .cat-badge.other { background: rgba(107,107,122,0.12); color: var(--other); border: 1px solid rgba(107,107,122,0.2); }
+
+  .card-preview {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.7;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+
+  .ai-tag {
+    font-size: 0.67rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .ai-tag.best {
+    background: rgba(124,111,255,0.1);
+    border-color: rgba(124,111,255,0.3);
+    color: var(--accent);
+  }
+
+  .ai-tag.best::before { content: '★ '; font-size: 0.6rem; }
+
+  .card-date {
+    margin-left: auto;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 0.4rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+    position: absolute;
+    bottom: 1.25rem;
+    right: 1.25rem;
+  }
+
+  .card:hover .card-actions { opacity: 1; }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.8rem;
+    backdrop-filter: blur(10px);
+  }
+
+  .icon-btn:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,0.07); }
+  .icon-btn.delete:hover { color: #ff6060; border-color: rgba(255,80,80,0.3); background: rgba(255,80,80,0.08); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 5rem 2rem;
+    color: var(--muted);
+  }
+
+  .empty-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    display: block;
+    opacity: 0.4;
+  }
+
+  .empty-state h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .empty-state p { font-size: 0.82rem; margin-bottom: 1.5rem; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 2rem;
+    position: relative;
+    transform: scale(0.95) translateY(10px);
+    transition: transform 0.25s;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.75rem;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+  }
+
+  .close-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 1.1rem;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .close-btn:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+
+  /* ─── FORM ─── */
+  .form-group { margin-bottom: 1.25rem; }
+
+  .form-group label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    resize: vertical;
+  }
+
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,111,255,0.12);
+  }
+
+  .form-group textarea { min-height: 140px; line-height: 1.7; }
+
+  .form-group select { appearance: none; cursor: pointer; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  /* AI Tags input */
+  .ai-tags-wrap {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+  }
+
+  .ai-pick {
+    font-size: 0.75rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .ai-pick:hover { color: var(--text); border-color: var(--border-hover); }
+  .ai-pick.selected { background: rgba(124,111,255,0.12); border-color: var(--accent); color: var(--accent); }
+  .ai-pick.best-pick { background: rgba(124,111,255,0.2); border-color: var(--accent); color: var(--text); box-shadow: 0 0 12px rgba(124,111,255,0.2); }
+
+  .star-indicator { font-size: 0.65rem; margin-left: 2px; }
+
+  /* AI best select */
+  .ai-best-hint { font-size: 0.68rem; color: var(--muted); margin-top: 0.5rem; }
+
+  /* ─── VIEW MODAL ─── */
+  .view-prompt-text {
+    font-size: 0.82rem;
+    line-height: 1.9;
+    color: var(--text);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 1rem 0;
+    position: relative;
+  }
+
+  .copy-prompt-btn {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+
+  .view-ai-section { margin-top: 1rem; }
+  .view-ai-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
+  .view-ai-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+  /* ─── STATS ─── */
+  .stats-bar {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.8rem;
+    color: var(--text);
+    z-index: 999;
+    opacity: 0;
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── SORT SELECT ─── */
+  .sort-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.45rem 0.8rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* ─── LOADING ─── */
+  .loading-state {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: center;
+    padding: 4rem;
+  }
+
+  .spinner {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    .header-inner { padding: 0; }
+    header { padding: 0 1rem; }
+    .container { padding: 1.25rem 1rem; }
+    .prompts-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .search-wrap { max-width: none; flex: 1; }
+    .filters-right { margin-left: 0; width: 100%; }
+    .stats-bar { gap: 1rem; }
+    .modal { padding: 1.5rem; }
+  }
+
+  @media (max-width: 480px) {
+    .logo span { display: none; }
+    .btn span { display: none; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+  /* view-only details row */
+  .detail-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">⌖</div>
+      <span>GatingHub</span>
+    </a>
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="searchInput" placeholder="Zoek prompts...">
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" onclick="openAddModal()">
+        <span>＋</span> <span>Nieuwe Prompt</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ─── MAIN ─── -->
+<main class="container">
+
+  <!-- Stats -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat"><span class="stat-num" id="totalCount">0</span> prompts</div>
+    <div class="stat"><span class="stat-num" id="codeCount">0</span> code</div>
+    <div class="stat"><span class="stat-num" id="imageCount">0</span> image</div>
+    <div class="stat"><span class="stat-num" id="styleCount">0</span> style</div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <button class="filter-chip active" data-cat="all" onclick="setFilter('all',this)">Alle</button>
+    <button class="filter-chip" data-cat="code" onclick="setFilter('code',this)">⌨ Code</button>
+    <button class="filter-chip" data-cat="image" onclick="setFilter('image',this)">◉ Image</button>
+    <button class="filter-chip" data-cat="style" onclick="setFilter('style',this)">✦ Stijl</button>
+    <button class="filter-chip" data-cat="writing" onclick="setFilter('writing',this)">✏ Writing</button>
+    <button class="filter-chip" data-cat="other" onclick="setFilter('other',this)">• Other</button>
+    <div class="filters-right">
+      <select class="sort-select" id="sortSelect" onchange="renderPrompts()">
+        <option value="newest">Nieuwste eerst</option>
+        <option value="oldest">Oudste eerst</option>
+        <option value="alpha">A–Z</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="prompts-grid" id="promptsGrid">
+    <div class="loading-state"><div class="spinner"></div></div>
+  </div>
+</main>
+
+<!-- ─── ADD/EDIT MODAL ─── -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Nieuwe Prompt</h2>
+      <button class="close-btn" onclick="closeAddModal()">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label>Titel</label>
+      <input type="text" id="fTitle" placeholder="Geef de prompt een naam...">
+    </div>
+
+    <div class="form-group">
+      <label>Prompt tekst</label>
+      <textarea id="fPrompt" placeholder="Plak of schrijf je prompt hier..."></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Categorie</label>
+        <select id="fCategory">
+          <option value="code">⌨ Code</option>
+          <option value="image">◉ Image</option>
+          <option value="style">✦ Stijl</option>
+          <option value="writing">✏ Writing</option>
+          <option value="other">• Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tags (komma-gescheiden)</label>
+        <input type="text" id="fTags" placeholder="react, ui, dark mode...">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>AI Programma's (selecteer alle die werken)</label>
+      <div class="ai-tags-wrap" id="aiPicks"></div>
+      <p class="ai-best-hint">Klik éénmaal = werkt ✓  &nbsp;|&nbsp; Klik tweemaal = beste keuze ★</p>
+    </div>
+
+    <div class="form-group">
+      <label>Notities (optioneel)</label>
+      <input type="text" id="fNotes" placeholder="Tips, context, variaties...">
+    </div>
+
+    <div style="display:flex; gap:0.75rem; justify-content:flex-end; margin-top:0.5rem;">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Annuleren</button>
+      <button class="btn btn-primary" onclick="savePrompt()">✓ Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── VIEW MODAL ─── -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="viewTitle"></h2>
+      <button class="close-btn" onclick="closeViewModal()">✕</button>
+    </div>
+
+    <div class="detail-row">
+      <span class="cat-badge" id="viewCat"></span>
+      <span id="viewDate" style="font-size:0.7rem;color:var(--muted)"></span>
+    </div>
+
+    <div style="position:relative;">
+      <div class="view-prompt-text" id="viewText"></div>
+      <button class="icon-btn copy-prompt-btn" onclick="copyPrompt()" title="Kopieer">⎘</button>
+    </div>
+
+    <div class="view-ai-section" id="viewAiSection"></div>
+
+    <div id="viewNotes" style="margin-top:1rem;font-size:0.78rem;color:var(--muted);"></div>
+    <div id="viewTagsRow" style="margin-top:0.75rem;display:flex;gap:0.4rem;flex-wrap:wrap;"></div>
+
+    <div style="display:flex;gap:0.75rem;justify-content:flex-end;margin-top:1.5rem;">
+      <button class="btn btn-danger" onclick="deleteCurrentPrompt()">🗑 Verwijder</button>
+      <button class="btn btn-ghost" onclick="editCurrentPrompt()">✎ Bewerk</button>
+      <button class="btn btn-primary" onclick="copyPrompt()">⎘ Kopieer Prompt</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TOAST ─── -->
+<div class="toast" id="toast"></div>
+
+<!-- ─── FIREBASE ─── -->
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import { getFirestore, collection, addDoc, getDocs, doc, deleteDoc, updateDoc, query, orderBy, serverTimestamp }
+    from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+  // ── ⚠️ VERVANG DIT MET JOUW FIREBASE CONFIG ──
+ const firebaseConfig = {
+  apiKey: "AIzaSyCRSusJxOW1yvhIi7bEAan930xKqp9K-SY",
+  authDomain: "gatinghub.firebaseapp.com",
+  projectId: "gatinghub",
+  storageBucket: "gatinghub.firebasestorage.app",
+  messagingSenderId: "3280257500",
+  appId: "1:3280257500:web:8aa88870bd19a02caa4f19",
+  measurementId: "G-89E9M7BG6K"
+};
+  // ─────────────────────────────────────────────
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const COLL = 'prompts';
+
+  // ── STATE ──
+  let allPrompts = [];
+  let currentFilter = 'all';
+  let editingId = null;
+  let viewingId = null;
+
+  const AI_OPTIONS = [
+    'ChatGPT', 'Claude', 'Gemini', 'Midjourney', 'DALL-E', 'Stable Diffusion',
+    'Grok', 'Llama', 'Copilot', 'Firefly', 'Runway', 'Sora'
+  ];
+
+  let aiState = {}; // key: ai name, val: 0=off, 1=works, 2=best
+
+  // ── INIT ──
+  window.addEventListener('DOMContentLoaded', async () => {
+    buildAiPicks();
+    await loadPrompts();
+    document.getElementById('searchInput').addEventListener('input', renderPrompts);
+    document.getElementById('sortSelect').addEventListener('change', renderPrompts);
+    document.getElementById('addModal').addEventListener('click', e => {
+      if (e.target === e.currentTarget) closeAddModal();
+    });
+    document.getElementById('viewModal').addEventListener('click', e => {
+      if (e.target === e.currentTarget) closeViewModal();
+    });
+  });
+
+  function buildAiPicks() {
+    const wrap = document.getElementById('aiPicks');
+    wrap.innerHTML = '';
+    AI_OPTIONS.forEach(ai => {
+      const btn = document.createElement('button');
+      btn.className = 'ai-pick';
+      btn.dataset.ai = ai;
+      btn.onclick = () => cycleAiState(ai, btn);
+      updateAiPickUI(btn, ai);
+      wrap.appendChild(btn);
+    });
+  }
+
+  function cycleAiState(ai, btn) {
+    const cur = aiState[ai] || 0;
+    aiState[ai] = (cur + 1) % 3;
+    updateAiPickUI(btn, ai);
+  }
+
+  function updateAiPickUI(btn, ai) {
+    const state = aiState[ai] || 0;
+    btn.className = 'ai-pick' + (state === 1 ? ' selected' : state === 2 ? ' best-pick' : '');
+    btn.innerHTML = ai + (state === 2 ? ' <span class="star-indicator">★</span>' : state === 1 ? ' ✓' : '');
+  }
+
+  function resetAiPicks() {
+    aiState = {};
+    document.querySelectorAll('.ai-pick').forEach(btn => updateAiPickUI(btn, btn.dataset.ai));
+  }
+
+  function loadAiState(aiWorks = [], aiBest = '') {
+    aiState = {};
+    aiWorks.forEach(a => aiState[a] = 1);
+    if (aiBest) aiState[aiBest] = 2;
+    document.querySelectorAll('.ai-pick').forEach(btn => updateAiPickUI(btn, btn.dataset.ai));
+  }
+
+  // ── LOAD ──
+  async function loadPrompts() {
+    try {
+      const q = query(collection(db, COLL), orderBy('createdAt', 'desc'));
+      const snap = await getDocs(q);
+      allPrompts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch(e) {
+      // Fallback demo data if Firebase not configured
+      allPrompts = getDemoData();
+    }
+    renderPrompts();
+    updateStats();
+  }
+
+  function getDemoData() {
+    return [
+      {
+        id:'demo1', title:'React Component Generator',
+        prompt:'Je bent een expert React developer. Maak een volledig functioneel, toegankelijk en mooi gestyled component voor: [BESCHRIJVING]. Gebruik TypeScript, Tailwind CSS, en zorg voor: props validatie, loading states, error handling, en responsive design.',
+        category:'code', tags:['react','typescript','tailwind'], aiWorks:['ChatGPT','Claude','Copilot'], aiBest:'Claude',
+        notes:'Werkt het best als je een specifiek component noemt.', createdAt:{seconds: Date.now()/1000}
+      },
+      {
+        id:'demo2', title:'Cinematic Portrait — Golden Hour',
+        prompt:'Portrait photograph of a person standing in a golden wheat field during magic hour, cinematic composition, shallow depth of field, warm amber tones, film grain, 35mm lens, Kodak Portra 400, soft bokeh background, professional lighting, high contrast, award-winning photography',
+        category:'image', tags:['portrait','cinematic','golden hour'], aiWorks:['Midjourney','DALL-E','Stable Diffusion'], aiBest:'Midjourney',
+        notes:'Voeg --ar 2:3 toe voor Midjourney portrait formaat.', createdAt:{seconds: Date.now()/1000 - 3600}
+      },
+      {
+        id:'demo3', title:'Dark Academia Writing Style',
+        prompt:'Schrijf in een dark academia stijl: rijk, literair, introspectief. Gebruik zinnen die lopen als gedachten — lang en meanderend maar precies. Verwijzingen naar klassieke literatuur, filosofie en architectuur. Atmosfeer van bibliotheken, oude gebouwen, herfst. Toon: melancholisch maar gefascineerd.',
+        category:'style', tags:['dark academia','schrijfstijl','literair'], aiWorks:['Claude','ChatGPT'], aiBest:'Claude',
+        notes:'Geef ook het onderwerp mee in de prompt.', createdAt:{seconds: Date.now()/1000 - 7200}
+      }
+    ];
+  }
+
+  // ── RENDER ──
+  window.renderPrompts = function() {
+    const grid = document.getElementById('promptsGrid');
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const sort = document.getElementById('sortSelect').value;
+
+    let filtered = allPrompts.filter(p => {
+      const catOk = currentFilter === 'all' || p.category === currentFilter;
+      const searchOk = !search ||
+        p.title?.toLowerCase().includes(search) ||
+        p.prompt?.toLowerCase().includes(search) ||
+        (p.tags || []).some(t => t.toLowerCase().includes(search));
+      return catOk && searchOk;
+    });
+
+    filtered.sort((a,b) => {
+      if (sort === 'newest') return getTime(b) - getTime(a);
+      if (sort === 'oldest') return getTime(a) - getTime(b);
+      if (sort === 'alpha') return a.title?.localeCompare(b.title);
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <span class="empty-icon">⌖</span>
+          <h3>${search ? 'Geen resultaten gevonden' : 'Nog geen prompts opgeslagen'}</h3>
+          <p>${search ? 'Probeer een andere zoekterm.' : 'Klik op "Nieuwe Prompt" om te beginnen.'}</p>
+          ${!search ? '<button class="btn btn-primary" onclick="openAddModal()">＋ Eerste Prompt</button>' : ''}
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map((p, i) => buildCard(p, i)).join('');
+  };
+
+  function getTime(p) {
+    if (!p.createdAt) return 0;
+    if (p.createdAt.seconds) return p.createdAt.seconds;
+    return new Date(p.createdAt).getTime() / 1000;
+  }
+
+  function buildCard(p, i) {
+    const tags = (p.tags || []).map(t => `<span class="ai-tag">${esc(t)}</span>`).join('');
+    const aiTags = (p.aiWorks || []).map(a => `<span class="ai-tag ${a === p.aiBest ? 'best' : ''}">${esc(a)}</span>`).join('');
+    const date = formatDate(p.createdAt);
+
+    return `
+    <div class="card" data-cat="${p.category}" style="animation-delay:${i * 0.04}s" onclick="openViewModal('${p.id}')">
+      <div class="card-header">
+        <div class="card-title">${esc(p.title || 'Zonder titel')}</div>
+        <span class="cat-badge ${p.category}">${catLabel(p.category)}</span>
+      </div>
+      <div class="card-preview">${esc(p.prompt || '')}</div>
+      <div class="card-footer">
+        ${aiTags}
+        ${tags}
+        <span class="card-date">${date}</span>
+      </div>
+      <div class="card-actions">
+        <button class="icon-btn" onclick="event.stopPropagation();copyCardPrompt('${p.id}')" title="Kopieer">⎘</button>
+        <button class="icon-btn" onclick="event.stopPropagation();startEdit('${p.id}')" title="Bewerk">✎</button>
+        <button class="icon-btn delete" onclick="event.stopPropagation();confirmDelete('${p.id}')" title="Verwijder">🗑</button>
+      </div>
+    </div>`;
+  }
+
+  function updateStats() {
+    document.getElementById('totalCount').textContent = allPrompts.length;
+    document.getElementById('codeCount').textContent = allPrompts.filter(p=>p.category==='code').length;
+    document.getElementById('imageCount').textContent = allPrompts.filter(p=>p.category==='image').length;
+    document.getElementById('styleCount').textContent = allPrompts.filter(p=>p.category==='style').length;
+  }
+
+  // ── FILTER ──
+  window.setFilter = function(cat, el) {
+    currentFilter = cat;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderPrompts();
+  };
+
+  // ── ADD/EDIT MODAL ──
+  window.openAddModal = function() {
+    editingId = null;
+    document.getElementById('modalTitle').textContent = 'Nieuwe Prompt';
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fPrompt').value = '';
+    document.getElementById('fCategory').value = 'code';
+    document.getElementById('fTags').value = '';
+    document.getElementById('fNotes').value = '';
+    resetAiPicks();
+    document.getElementById('addModal').classList.add('open');
+  };
+
+  window.closeAddModal = function() {
+    document.getElementById('addModal').classList.remove('open');
+  };
+
+  window.savePrompt = async function() {
+    const title = document.getElementById('fTitle').value.trim();
+    const prompt = document.getElementById('fPrompt').value.trim();
+    if (!title || !prompt) { showToast('⚠ Vul titel en prompt in.'); return; }
+
+    const aiWorks = Object.entries(aiState).filter(([,v]) => v >= 1).map(([k]) => k);
+    const aiBest = Object.entries(aiState).find(([,v]) => v === 2)?.[0] || '';
+    const tags = document.getElementById('fTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+
+    const data = {
+      title,
+      prompt,
+      category: document.getElementById('fCategory').value,
+      tags,
+      aiWorks,
+      aiBest,
+      notes: document.getElementById('fNotes').value.trim(),
+    };
+
+    try {
+      if (editingId) {
+        const ref = doc(db, COLL, editingId);
+        await updateDoc(ref, { ...data, updatedAt: serverTimestamp() });
+        const idx = allPrompts.findIndex(p => p.id === editingId);
+        if (idx !== -1) allPrompts[idx] = { ...allPrompts[idx], ...data };
+        showToast('✓ Prompt bijgewerkt!');
+      } else {
+        data.createdAt = serverTimestamp();
+        const ref = await addDoc(collection(db, COLL), data);
+        allPrompts.unshift({ id: ref.id, ...data, createdAt: { seconds: Date.now()/1000 } });
+        showToast('✓ Prompt opgeslagen!');
+      }
+    } catch(e) {
+      // Local only fallback
+      if (editingId) {
+        const idx = allPrompts.findIndex(p => p.id === editingId);
+        if (idx !== -1) allPrompts[idx] = { ...allPrompts[idx], ...data };
+        showToast('✓ Opgeslagen (lokaal)');
+      } else {
+        const newId = 'local_' + Date.now();
+        allPrompts.unshift({ id: newId, ...data, createdAt: { seconds: Date.now()/1000 } });
+        showToast('✓ Opgeslagen (lokaal)');
+      }
+    }
+
+    closeAddModal();
+    renderPrompts();
+    updateStats();
+  };
+
+  // ── VIEW MODAL ──
+  window.openViewModal = function(id) {
+    const p = allPrompts.find(x => x.id === id);
+    if (!p) return;
+    viewingId = id;
+
+    document.getElementById('viewTitle').textContent = p.title || 'Zonder titel';
+    const catEl = document.getElementById('viewCat');
+    catEl.className = `cat-badge ${p.category}`;
+    catEl.textContent = catLabelFull(p.category);
+    document.getElementById('viewDate').textContent = formatDate(p.createdAt);
+    document.getElementById('viewText').textContent = p.prompt || '';
+
+    const aiSec = document.getElementById('viewAiSection');
+    if (p.aiWorks?.length) {
+      const bestTags = (p.aiWorks || []).map(a =>
+        `<span class="ai-tag ${a === p.aiBest ? 'best' : ''}">${esc(a)}</span>`).join('');
+      aiSec.innerHTML = `<div class="view-ai-label">AI Programma's</div><div class="view-ai-tags">${bestTags}</div>`;
+    } else { aiSec.innerHTML = ''; }
+
+    document.getElementById('viewNotes').textContent = p.notes ? `📌 ${p.notes}` : '';
+
+    const tagsRow = document.getElementById('viewTagsRow');
+    tagsRow.innerHTML = (p.tags || []).map(t => `<span class="ai-tag">${esc(t)}</span>`).join('');
+
+    document.getElementById('viewModal').classList.add('open');
+  };
+
+  window.closeViewModal = function() {
+    document.getElementById('viewModal').classList.remove('open');
+    viewingId = null;
+  };
+
+  window.copyPrompt = function() {
+    const text = document.getElementById('viewText').textContent;
+    navigator.clipboard.writeText(text).then(() => showToast('⎘ Prompt gekopieerd!'));
+  };
+
+  window.copyCardPrompt = function(id) {
+    const p = allPrompts.find(x => x.id === id);
+    if (!p) return;
+    navigator.clipboard.writeText(p.prompt || '').then(() => showToast('⎘ Prompt gekopieerd!'));
+  };
+
+  window.deleteCurrentPrompt = async function() {
+    if (!viewingId) return;
+    await confirmDelete(viewingId);
+    closeViewModal();
+  };
+
+  window.editCurrentPrompt = function() {
+    closeViewModal();
+    startEdit(viewingId);
+  };
+
+  window.startEdit = function(id) {
+    const p = allPrompts.find(x => x.id === id);
+    if (!p) return;
+    editingId = id;
+    document.getElementById('modalTitle').textContent = 'Prompt bewerken';
+    document.getElementById('fTitle').value = p.title || '';
+    document.getElementById('fPrompt').value = p.prompt || '';
+    document.getElementById('fCategory').value = p.category || 'code';
+    document.getElementById('fTags').value = (p.tags || []).join(', ');
+    document.getElementById('fNotes').value = p.notes || '';
+    loadAiState(p.aiWorks || [], p.aiBest || '');
+    document.getElementById('addModal').classList.add('open');
+  };
+
+  window.confirmDelete = async function(id) {
+    if (!confirm('Weet je zeker dat je deze prompt wilt verwijderen?')) return;
+    try {
+      await deleteDoc(doc(db, COLL, id));
+    } catch(e) { /* local */ }
+    allPrompts = allPrompts.filter(p => p.id !== id);
+    renderPrompts();
+    updateStats();
+    showToast('🗑 Prompt verwijderd');
+  };
+
+  // ── HELPERS ──
+  function esc(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function catLabel(cat) {
+    return {code:'⌨ Code', image:'◉ Image', style:'✦ Stijl', writing:'✏ Writing', other:'• Other'}[cat] || cat;
+  }
+
+  function catLabelFull(cat) {
+    return {code:'Code', image:'Image', style:'Stijl', writing:'Writing', other:'Other'}[cat] || cat;
+  }
+
+  function formatDate(ts) {
+    if (!ts) return '';
+    const d = ts.seconds ? new Date(ts.seconds * 1000) : new Date(ts);
+    return d.toLocaleDateString('nl-NL', {day:'numeric', month:'short', year:'numeric'});
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
